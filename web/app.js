@@ -430,14 +430,10 @@ function zeichneErgebnis() {
     g ? el('td', { class: 'gegner-spalte' }) : null,
     g ? modi.map(m => el('td', { class: 'num treffer' }, zahl(treffer[m.treffer]) + ' SP')) : null);
 
-  const tabelle = el('table', { class: 'werte' + (mehrere ? ' fest-links' : ' stapel') },
+  const tabelle = el('table', { class: 'werte' },   // immer als Tabelle; auf dem Handy wird gewischt, die erste Spalte bleibt stehen
     el('thead', {}, kopf1, kopf2),
     el('tbody', {}, koerper.length ? koerper : el('tr', {}, el('td', { colspan: 99, class: 'hinweis' }, 'Diese Ausrüstung macht keinen Schaden.'))),
     el('tfoot', {}, fuss));
-  if (!mehrere) {             // Beschriftungen für die Kartenansicht auf dem Handy
-    const titel = [...kopf1.children].map(th => th.textContent);
-    tabelle.querySelectorAll('tbody tr, tfoot tr').forEach(tr => [...tr.children].forEach((z, i) => { if (i > 0 && titel[i]) z.dataset.label = titel[i]; }));
-  }
   fuellen(ziel, 
     rahmen(tabelle),
     el('p', { class: 'erklaerung' }, bonusSpalte

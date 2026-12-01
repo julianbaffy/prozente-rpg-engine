@@ -284,11 +284,13 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .mini-icon { width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: zoom-in; overflow: hidden; touch-action: manipulation; }
 .mini-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mini-icon:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.mini-werte { border-collapse: collapse; width: 100%; max-width: 300px; font-variant-numeric: tabular-nums; }
+.mini-werte { border-collapse: collapse; width: auto; align-self: flex-start; font-variant-numeric: tabular-nums; }   /* nur so breit wie nötig: Werte stehen nah an der Schadensart */
 .mini-werte th, .mini-werte td { padding: 1px 0; border: 0; background: none; }
 .mini-werte thead th { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; color: var(--grau); text-align: right; text-transform: uppercase; }
 .mini-werte tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
-.mini-werte td { text-align: right; width: 2.8em; }
+.mini-werte td { text-align: right; padding-left: 1em; min-width: 1.8em; }
+.mini-werte thead th + th { padding-left: 1em; }
+.mini-werte tbody th { padding-right: 0.25em; }
 .mini-werte td.fest { text-align: center; width: auto; }
 /* Effekte wie auf den Karten im Material: fett gedruckt, eine Zeile je Effekt (keine Chips).
  * Hierarchie: Name (Serif, groß) > Effekte (fett) > Tabellenwerte (normal) > Erläuterungen (klein, grau). */
@@ -311,7 +313,7 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 /* Schmal (Ausrüstung unter der Auswahl): Raster mit Haarlinien statt Liste */
 @media (max-width: 899px) {
   #ausruestung-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
-  #ausruestung-karten > .platz { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding: 10px 10px 12px; margin: -1px 0 0 -1px; border-top: 1px solid var(--linie); border-left: 1px solid var(--linie); align-content: start; }
+  #ausruestung-karten > .platz { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding: 10px 8px 12px; margin: -1px 0 0 -1px; border-top: 1px solid var(--linie); border-left: 1px solid var(--linie); align-content: start; }
   #ausruestung-karten > .platz:first-child { border-top: 1px solid var(--linie); }
   #ausruestung-karten > .platz.leer { display: flex; flex-direction: column; gap: 2px; }
   .platz .mini-icon { width: 40px; height: 40px; }
@@ -323,10 +325,12 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
   .platz-name { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
   .platz .ablegen { position: absolute; top: 6px; right: 4px; }
   .platz-info { grid-column: 1 / -1; font-size: 0.86rem; }
-  .mini-werte { font-size: 0.82rem; }
-  .mini-werte td { width: auto; padding-left: 0.4em; }
-  .mini-werte thead th { padding-left: 0.4em; font-size: 0.62rem; letter-spacing: 0; }
-  .mini-werte .art::before { display: none; }
+  .mini-werte { font-size: 0.76rem; }
+  .mini-werte tbody th { padding-right: 0; }
+  .mini-werte th, .mini-werte td { letter-spacing: 0; }
+  .mini-werte td { width: auto; min-width: 0; padding-left: 0.35em; }
+  .mini-werte thead th, .mini-werte thead th + th { padding-left: 0.35em; font-size: 0.6rem; letter-spacing: 0; }
+  .mini-werte .art::before { width: 0.55em; height: 0.55em; margin-right: 0.3em; }
   .platz-titel .lang { display: none; }
   /* Der Gegner gehört nicht zur Ausrüstung: eigene Zeile über die ganze Breite, abgesetzt */
   #ausruestung-karten > .platz-gegner { grid-column: 1 / -1; grid-template-columns: 40px minmax(0, 1fr); margin-top: 10px; border-top: 1.5px dashed var(--grau); border-left: 0; background: rgba(239, 227, 190, 0.35); }
@@ -473,26 +477,6 @@ td.nicht { color: var(--rot); font-style: italic; }
   .karte-wuerfel { font-size: 0.78rem; padding: 4px 2px; }
   table.werte { font-size: 0.88rem; }
   table.werte th, table.werte td { padding: 5px 6px; }
-}
-
-/* Handy: bei einem Wurf jede Schadensart als Karte; bei „Alle“ bleibt die erste Spalte beim Wischen stehen */
-@media (max-width: 600px) {
-  table.stapel { display: block; background: none; font-size: 0.95rem; }
-  table.stapel thead { display: none; }
-  table.stapel tbody, table.stapel tfoot { display: block; }
-  table.stapel tr { display: block; margin: 0 0 10px; border: 1.5px solid var(--tinte); background: var(--papier) !important; }
-  table.stapel tbody th[scope="row"], table.stapel tfoot th[scope="row"] { display: block; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--tinte); background: var(--sand); }
-  table.stapel td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 10px; border: 0; border-bottom: 1px dotted var(--linie); text-align: right; }
-  table.stapel td:last-child { border-bottom: 0; }
-  table.stapel td:empty { display: none; }
-  table.stapel td::before { content: attr(data-label); color: var(--grau); font-weight: normal; font-style: normal; text-align: left; white-space: normal; }
-  table.stapel td.mods { white-space: normal; }
-  table.stapel .mods-liste { text-align: right; }
-  table.stapel .mods div { white-space: normal; }
-  table.stapel tfoot td { background: var(--sand); }
-  table.stapel tbody th[scope="row"], table.stapel tfoot th[scope="row"] { position: static; box-shadow: none; }
-  table.stapel { border-top: 0; }
-  table.stapel tbody td { background: transparent !important; }
 }
 
 /* Weniger Bewegung: keine Verschiebung/Skalierung, sanftes Ein- und Ausblenden bleibt */
