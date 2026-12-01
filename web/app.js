@@ -3,6 +3,7 @@
  * Hier wird nur dargestellt, nicht gerechnet (außer Bonus = Schaden − Grundschaden und Summen). */
 import { erzeuge } from '../engine.js';
 import * as kt from '../layout/kartentext.js';   // dieselben Kartentexte wie die gedruckten Gegenstandskarten
+import { uebersichtIds } from '../layout/uebersichten.js';   // Inhalt der laminierten Übersichten, wie build-karten.js
 
 const ICONS = '../layout/assets/icons-klein/';
 const SLOTS = [
@@ -626,12 +627,11 @@ function aktualisieren() {
 }
 
 /* Welche Gegenstände und Gegner braucht eine Stufe?
- * - alles, was im Arbeitsblatt (einheit-N.json, mit Lösungen) mit Namen vorkommt, und
- * - in Einheiten ohne laminierte Übersicht zusätzlich alle Gegenstandskarten dieser Stufe (Stufe 1: 9 Waffen,
- *   6 Zaubergegenstände – auch die, die keine Aufgabe nennt).
- * Einheiten mit Übersicht (3, 4, 7, 8) zeigen genau deren Inhalt; dort steht alles auch im Arbeitsblatt.
+ * - Stufe 1–3: alles bis zu dieser Stufe (Stufe 3 allein = Stufe 1 + 2 + 3, also auch alle Rüstungen aus Stufe 2).
+ * - ab Stufe 4: der Inhalt der Übersicht (layout/uebersichten.js) und alles, was im Arbeitsblatt
+ *   (einheit-N.json, mit Lösungen) mit Namen vorkommt.
  * Stufen ohne Gegenstände (z. B. 5) erscheinen nicht. */
-const MIT_UEBERSICHT = [3, 4, 7, 8];   // wie UEBERSICHTEN in layout/build-karten.js
+const BIS_STUFE = 3;
 async function ladeEinheiten() {
   const alle = [...daten.gegenstaende, ...daten.gegner];
   const letzte = Math.max(...daten.stufen.map(s => s.nr), ...alle.map(x => x.stufe));   // höchste Einheit (derzeit 9)
@@ -640,8 +640,11 @@ async function ladeEinheiten() {
       const a = await fetch(`../einheit-${nr}.json`);
       if (!a.ok) return null;
       const text = await a.text();
-      const karten = MIT_UEBERSICHT.includes(nr) ? [] : alle.filter(x => x.stufe === nr);
-      const ids = new Set([...alle.filter(x => text.includes(x.name)), ...karten].map(x => x.id));
+      const uebersicht = uebersichtIds(daten, nr);
+      const passt = nr <= BIS_STUFE
+        ? x => x.stufe <= nr || text.includes(x.name)
+        : x => uebersicht.includes(x.id) || text.includes(x.name);
+      const ids = new Set(alle.filter(passt).map(x => x.id));
       return ids.size ? { nr, titel: JSON.parse(text).titel, ids } : null;
     } catch { return null; }
   }));
