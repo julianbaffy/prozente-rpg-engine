@@ -260,7 +260,7 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
   border: 2px solid var(--tinte);
   outline: 1px solid var(--tinte);
   outline-offset: -6px;
-  margin: 8px 0 16px;
+  margin: 8px 0;               /* wie die Abschnitte links: unten bündig, auch beim Herunterscrollen */
   padding: 16px 18px 16px;
 }
 .ausruestung-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 0 8px; border-bottom: 1.5px solid var(--tinte); }
@@ -288,8 +288,8 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .mini-werte th, .mini-werte td { padding: 1px 0; border: 0; background: none; }
 .mini-werte thead th { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; color: var(--grau); text-align: right; text-transform: uppercase; }
 .mini-werte tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
-.mini-werte td { text-align: right; padding-left: 1em; min-width: 1.8em; }
-.mini-werte thead th + th { padding-left: 1em; }
+.mini-werte td { text-align: right; padding-left: 1.6em; min-width: 2em; }
+.mini-werte thead th + th { padding-left: 1.6em; }
 .mini-werte tbody th { padding-right: 0.25em; }
 .mini-werte td.fest { text-align: center; width: auto; }
 /* Effekte wie auf den Karten im Material: fett gedruckt, eine Zeile je Effekt (keine Chips).
@@ -325,7 +325,7 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
   .platz-name { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
   .platz .ablegen { position: absolute; top: 6px; right: 4px; }
   .platz-info { grid-column: 1 / -1; font-size: 0.86rem; }
-  .mini-werte { font-size: 0.76rem; }
+  .mini-werte { font-size: 0.76rem; width: 100%; max-width: 260px; }   /* schmal: über die ganze Feldbreite verteilen */
   .mini-werte tbody th { padding-right: 0; }
   .mini-werte th, .mini-werte td { letter-spacing: 0; }
   .mini-werte td { width: auto; min-width: 0; padding-left: 0.35em; }
@@ -338,14 +338,16 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 }
 /* Solange nur 2 Spalten passen (unter ca. 732 px; 3 × 220 px brauchen so viel), läuft ein einzelnes letztes Feld über beide */
 @media (max-width: 731px) {
-  #ausruestung-karten > .platz-breit { grid-column: 1 / -1; }
+  #ausruestung-karten > .platz-breit, #ausruestung-karten > .platz-waffe { grid-column: 1 / -1; }
+  #ausruestung-karten > .platz-waffe .mini-werte { font-size: 0.86rem; }
+  #ausruestung-karten > .platz-waffe .mini-werte thead th { font-size: 0.66rem; }
 }
 /* Felder über die ganze Breite (schmal): Effekte nebeneinander statt untereinander */
 @media (max-width: 899px) {
   #ausruestung-karten > .platz-gegner .marken { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
 }
 @media (max-width: 731px) {
-  #ausruestung-karten > .platz-breit .marken { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
+  #ausruestung-karten > .platz-breit .marken, #ausruestung-karten > .platz-waffe .marken { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
 }
 .platz-titel .kurz { display: none; }
 @media (max-width: 899px) { .platz-titel .kurz { display: inline; } }

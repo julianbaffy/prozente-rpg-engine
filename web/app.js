@@ -320,7 +320,7 @@ function zeichneAusruestung() {
     const mods = kt.modZeilen(it);
     const text = !mods.length && it.beschreibung ? [el('p', { class: 'mini-text' }, it.beschreibung)] : [];
     return platzZeile({
-      titel: s.titel, id: it.id, name: it.name, extra,
+      titel: s.titel, id: it.id, name: it.name, extra, klasse: 'platz-' + s.key,
       it: [werteTabelle(it), ...effektZeilen(mods), ...text],
       onweg: () => { zustand[s.key] = null; if (s.key === 'ruestung') zustand.nachtraeglichAuf = ''; aktualisieren(); }
     });
@@ -336,8 +336,10 @@ function zeichneAusruestung() {
       onweg: () => { zustand.gegner = null; aktualisieren(); }
     }));
   }
-  const ausruestung = teile.filter(t => t && !t.classList.contains('platz-gegner'));
-  if (ausruestung.length % 2) ausruestung.at(-1).classList.add('platz-breit');
+  // Schmal (2 Spalten): die Waffe bekommt die ganze Zeile (Platz für ihre Wertetabelle), die übrigen teilen sich die Zeilen;
+  // bleibt eines übrig, läuft es ebenfalls über die ganze Breite.
+  const rest = teile.filter(t => t && !t.classList.contains('platz-gegner') && !t.classList.contains('platz-waffe'));
+  if (rest.length % 2) rest.at(-1).classList.add('platz-breit');
   fuellen($('#ausruestung-karten'), teile);
   const etwas = SLOTS.some(s => zustand[s.key]) || zustand.gegner;
   $('#alles-ablegen').hidden = !etwas;
