@@ -276,7 +276,7 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .leer-text { margin: 0; font-style: italic; color: var(--grau); font-size: 0.92rem; }
 .platz-titel { margin: 0 0 2px; font-family: var(--k-schrift); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grau); }
 .platz-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
-.platz-name { margin: 0; font-size: 1.05rem; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.platz-name { margin: 0; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
 .platz-kopf > div { min-width: 0; }
 .platz-lp { flex: none; padding: 2px 8px; border-radius: var(--radius); background: var(--sand); font-weight: bold; font-size: 0.88rem; white-space: nowrap; }
 .platz-info { grid-column: 2 / 4; display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--k-schrift); font-size: 0.9rem; }
@@ -313,8 +313,12 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
   #ausruestung-karten > .platz:first-child { border-top: 1px solid var(--linie); }
   #ausruestung-karten > .platz.leer { display: flex; flex-direction: column; gap: 2px; }
   .platz .mini-icon { width: 40px; height: 40px; }
-  .platz-kopf { padding-right: 28px; flex-wrap: wrap; align-items: center; }
-  .platz-name { font-size: 0.98rem; }
+  /* Kopf flach legen: Icon + Platz in Zeile 1, der Name darunter über die ganze Feldbreite (kein Umbruch mitten im Wort) */
+  .platz-kopf, .platz-kopf > div { display: contents; }
+  .platz .mini-icon { grid-column: 1; grid-row: 1; }
+  .platz .platz-titel { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding-right: 30px; }
+  .platz .platz-lp { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; margin-right: 34px; }
+  .platz-name { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
   .platz .ablegen { position: absolute; top: 6px; right: 4px; }
   .platz-info { grid-column: 1 / -1; font-size: 0.86rem; }
   .mini-werte { font-size: 0.82rem; }
@@ -322,6 +326,13 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
   .mini-werte thead th { padding-left: 0.4em; font-size: 0.62rem; letter-spacing: 0; }
   .mini-werte .art::before { display: none; }
   .platz-titel .lang { display: none; }
+  /* Der Gegner gehört nicht zur Ausrüstung: eigene Zeile über die ganze Breite, abgesetzt */
+  #ausruestung-karten > .platz-gegner { grid-column: 1 / -1; grid-template-columns: 40px minmax(0, 1fr); margin-top: 10px; border-top: 1.5px dashed var(--grau); border-left: 0; background: rgba(239, 227, 190, 0.35); }
+
+}
+/* Solange nur 2 Spalten passen (unter ca. 732 px; 3 × 220 px brauchen so viel), läuft ein einzelnes letztes Feld über beide */
+@media (max-width: 731px) {
+  #ausruestung-karten > .platz-breit { grid-column: 1 / -1; }
 }
 .platz-titel .kurz { display: none; }
 @media (max-width: 899px) { .platz-titel .kurz { display: inline; } }

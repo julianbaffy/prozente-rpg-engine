@@ -264,14 +264,35 @@ function werteTabelle(it) {
       z.fest ? el('td', { colspan: 3, class: 'fest' }, `${zahl(z.mittel)} (fest)`)
         : [z.min, z.mittel, z.max].map(v => el('td', {}, zahl(v)))))));
 }
-/** Modifikatoren/Effekte: kurze als Marken, Erläuterungen in Klammern klein, lange als Text. */
-function effektZeilen(texte) {
+/* Kurzschreibweise für die Marken (nur Anzeige; die Karte beim Icon zeigt den vollen Kartentext).
+ * Einheitlich: Zahl + Schadensart ohne „schaden“, z. B. „+50 % BLITZ“, „+50 PHYSISCH“, „kein ELEMENTAR“. */
+const KURZ = [
+  [/^Verursacht keinen ELEMENTAR- oder PHYSISCHschaden$/, ['kein ELEMENTAR', 'kein PHYSISCH']],
+  [/^Verursacht keinen (\S+?)schaden$/, ['kein $1']],
+  [/^(\d+) % jedes Grundschadens werden zu (\S+?)schaden$/, ['$1 % jedes Grundschadens → $2']],
+  [/^Alle Modifikatoren wirken verdoppelt auf (\S+?)schaden$/, ['alle Modifikatoren × 2 auf $1']],
+  [/^Schaden AUF (\S+ %) \((\S+)\)$/, ['AUF $1 $2']],
+  [/^Jeder Angriff: \+(\S+ %) Schaden \(Zinsen.*\)$/, ['+$1 pro Angriff (Zins)']],
+  [/^Jeder Angriff: (\S+) SP mehr \(fest\)$/, ['+$1 SP pro Angriff']],
+  [/^Nachträglich: .*um (\S+ %)$/, ['nachträglich +$1 auf eine Schadensart']],
+  [/^Immun gegen (\S+?)schaden$/, ['immun gegen $1']],
+  [/^Keine Widerstände$/, ['keine Widerstände']],
+  [/^Erleidet (\S+ %) weniger (\S+?)schaden$/, ['−$1 $2']],
+  [/^Erleidet nur noch (\S+ %) des (\S+?)schadens$/, ['AUF $1 $2']],
+  [/^([+−-]\S+ %) erlittener (\S+?)schaden$/, ['$1 $2']],
+];
+function kurzform(text) {
+  const x = text.replace(/\s+/g, ' ').trim();
+  for (const [muster, ersatz] of KURZ) if (muster.test(x)) return ersatz.map(e => x.replace(muster, e));
+  return [x.replace(/\b([A-ZÄÖÜ]{3,})schaden\b/g, '$1')];     // „+50 PHYSISCHschaden“ → „+50 PHYSISCH“
+}
+/** Modifikatoren/Effekte einheitlich als Marken; Erläuterungen in Klammern (Min · Mittel · Max) klein darunter. */
+function effektZeilen(texte, klasse = () => '') {
   const marken = [], rest = [];
   for (const t of texte) {
     const x = t.replace(/\s+/g, ' ').trim();
     if (/^\(.*\)$/.test(x)) rest.push(el('p', { class: 'mini-klein' }, x.slice(1, -1).replace('Mittel', 'Ø')));
-    else if (x.length <= 30) marken.push(el('span', { class: 'marke' }, x));
-    else rest.push(el('p', { class: 'mini-text' }, x));
+    else for (const k of kurzform(x)) marken.push(el('span', { class: 'marke' + klasse(k) }, k));
   }
   return [marken.length ? el('div', { class: 'marken' }, marken) : null, ...rest];
 }
@@ -307,14 +328,16 @@ function zeichneAusruestung() {
   const g = zustand.gegner ? rpg.gegner(zustand.gegner) : null;
   if (g) {
     const zeilen = kt.gegnerZeilen(g);
-    const kurz = zeilen.map(z => z.replace(' erlittener ', ' '));
+    const widerstaende = !(zeilen.length === 1 && /^Keine/.test(zeilen[0]));
     teile.push(platzZeile({
       titel: 'Gegner', id: g.id, name: g.name, lp: `${zahl(g.lp)} LP`, klasse: 'platz-gegner',
-      it: [kurz.some((z, i) => z !== zeilen[i]) ? el('p', { class: 'mini-klein' }, 'Erlittener Schaden') : null,
-        el('div', { class: 'marken' }, kurz.map(z => el('span', { class: 'marke' + (/^\+/.test(z) ? ' marke-mehr' : /^(−|-|Immun)/.test(z) ? ' marke-weniger' : '') }, z)))],
+      it: [widerstaende ? el('p', { class: 'mini-klein' }, 'Erlittener Schaden') : null,
+        ...effektZeilen(zeilen, k => /^\+/.test(k) ? ' marke-mehr' : /^(−|-|immun|AUF)/.test(k) ? ' marke-weniger' : '')],
       onweg: () => { zustand.gegner = null; aktualisieren(); }
     }));
   }
+  const ausruestung = teile.filter(t => t && !t.classList.contains('platz-gegner'));
+  if (ausruestung.length % 2) ausruestung.at(-1).classList.add('platz-breit');
   fuellen($('#ausruestung-karten'), teile);
   const etwas = SLOTS.some(s => zustand[s.key]) || zustand.gegner;
   $('#alles-ablegen').hidden = !etwas;
