@@ -228,15 +228,67 @@ function zeichneAuswahl() {
       }))), 'slot-gegner'));
 }
 
-/* ---------- Ausrüstung: die gewählten Karten untereinander ---------- */
+/* ---------- Ausrüstung: kompakte Liste (breit) bzw. Raster 2 × 2 (schmal) ----------
+ * Keine verschachtelten Karten: Icon, Name, die Werte als schlanke Tabelle und Modifikatoren als Marken.
+ * Die vollständige Karte erscheint beim Zeigen auf das Icon (wie in der Auswahl) oder beim Antippen. */
+const X_SVG = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function ablegen(titel, onclick) {
-  return el('button', { type: 'button', class: 'ablegen', 'aria-label': titel + ' ablegen', title: 'ablegen', 'data-fokus': 'ab-' + titel, onclick }, '✕');
+  const b = el('button', { type: 'button', class: 'ablegen', 'aria-label': titel + ' ablegen', title: 'ablegen', 'data-fokus': 'ab-' + titel, onclick });
+  b.innerHTML = X_SVG;
+  return b;
+}
+/** Icon, das wie in der Auswahl die ganze Karte zeigt (Maus: Zeigen, Touch/Tastatur: Antippen). */
+function kartenIcon(id, name) {
+  return el('button', {
+    type: 'button', class: 'mini-icon', 'aria-label': `Karte ${name} zeigen`, 'data-fokus': 'mi-' + id,
+    onpointerdown: ev => { pop.zeiger = ev.pointerType; },
+    onpointerenter: ev => {
+      if (ev.pointerType !== 'mouse') return;
+      const anker = ev.currentTarget;
+      if (pop.offen || performance.now() < pop.warmBis) zeigeKarte(id, anker, false, true);
+      else { clearTimeout(pop.timer); pop.timer = setTimeout(() => zeigeKarte(id, anker), VERZOEGERUNG); }
+    },
+    onpointerleave: ev => { if (ev.pointerType === 'mouse') versteckeKarte(); },
+    onclick: ev => { if (pop.fest && pop.id === id) versteckeKarte(true); else zeigeKarte(id, ev.currentTarget, true); }
+  }, el('img', { src: ICONS + id + '.jpg', alt: '', width: 300, height: 300, draggable: 'false' }));
+}
+const ART_KLASSE = q => 'art art-' + q.toLowerCase();
+/** Schadenstabelle der Waffe: Schadensart | Min | Ø | Max (feste Werte über alle drei Spalten). */
+function werteTabelle(it) {
+  const tb = kt.tabelle(it);
+  if (!tb.length) return null;
+  return el('table', { class: 'mini-werte' },
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr' }, 'Schadensart')),
+      ['Min', 'Ø', 'Max'].map(k => el('th', { scope: 'col' }, k)))),
+    el('tbody', {}, tb.map(z => el('tr', {}, el('th', { scope: 'row' }, el('span', { class: ART_KLASSE(z.quelle) }, z.quelle)),
+      z.fest ? el('td', { colspan: 3, class: 'fest' }, `${zahl(z.mittel)} (fest)`)
+        : [z.min, z.mittel, z.max].map(v => el('td', {}, zahl(v)))))));
+}
+/** Modifikatoren/Effekte: kurze als Marken, Erläuterungen in Klammern klein, lange als Text. */
+function effektZeilen(texte) {
+  const marken = [], rest = [];
+  for (const t of texte) {
+    const x = t.replace(/\s+/g, ' ').trim();
+    if (/^\(.*\)$/.test(x)) rest.push(el('p', { class: 'mini-klein' }, x.slice(1, -1).replace('Mittel', 'Ø')));
+    else if (x.length <= 30) marken.push(el('span', { class: 'marke' }, x));
+    else rest.push(el('p', { class: 'mini-text' }, x));
+  }
+  return [marken.length ? el('div', { class: 'marken' }, marken) : null, ...rest];
+}
+function platzZeile({ titel, it, id, name, extra, onweg, lp, klasse = '' }) {
+  return el('div', { class: 'platz ' + klasse },
+    kartenIcon(id, name),
+    el('div', { class: 'platz-kopf' },
+      el('div', {}, el('p', { class: 'platz-titel' }, titel === 'Zaubergegenstand' ? [el('span', { class: 'lang' }, titel), el('span', { class: 'kurz' }, 'Zauber')] : titel), el('h3', { class: 'platz-name' }, name)),
+      lp ? el('span', { class: 'platz-lp' }, lp) : null),
+    ablegen(titel, onweg),
+    el('div', { class: 'platz-info' }, it, extra));
 }
 function zeichneAusruestung() {
   const teile = SLOTS.map(s => {
     const it = zustand[s.key] ? rpg.item(zustand[s.key]) : null;
     if (!it && !daten.gegenstaende.some(i => i.slot === s.key && sichtbar(i))) return null;   // Art kommt nicht vor
-    if (!it) return el('div', { class: 'platz leer' }, el('span', { class: 'platz-titel' }, s.titel), el('p', { class: 'karte-leer' }, `${s.key === 'zauber' ? 'Kein' : 'Keine'} ${s.titel} gewählt`));
+    if (!it) return el('div', { class: 'platz leer' }, el('p', { class: 'platz-titel' }, s.titel), el('p', { class: 'leer-text' }, 'nichts gewählt'));
     let extra = null;
     if ((it.effekte || []).some(e => e.typ === 'nachtraeglich')) {
       const sel = el('select', { 'data-fokus': 'nachhall', onchange: ev => { zustand.nachtraeglichAuf = ev.target.value; aktualisieren(); } },
@@ -244,14 +296,28 @@ function zeichneAusruestung() {
         daten.quellen.map(q => el('option', { value: q, selected: zustand.nachtraeglichAuf === q }, q)));
       extra = el('label', { class: 'karte-wahl' }, 'Nachhall wirkt auf ', sel);
     }
-    return el('div', { class: 'platz' }, el('span', { class: 'platz-titel' }, s.titel),
-      ablegen(s.titel, () => { zustand[s.key] = null; if (s.key === 'ruestung') zustand.nachtraeglichAuf = ''; aktualisieren(); }),
-      gegenstandKarte(it, extra));
+    const mods = kt.modZeilen(it);
+    const text = !mods.length && it.beschreibung ? [el('p', { class: 'mini-text' }, it.beschreibung)] : [];
+    return platzZeile({
+      titel: s.titel, id: it.id, name: it.name, extra,
+      it: [werteTabelle(it), ...effektZeilen(mods), ...text],
+      onweg: () => { zustand[s.key] = null; if (s.key === 'ruestung') zustand.nachtraeglichAuf = ''; aktualisieren(); }
+    });
   });
   const g = zustand.gegner ? rpg.gegner(zustand.gegner) : null;
-  if (g) teile.push(el('div', { class: 'platz platz-gegner' }, el('span', { class: 'platz-titel' }, 'Gegner'),
-    ablegen('Gegner', () => { zustand.gegner = null; aktualisieren(); }), gegnerKarte(g)));
+  if (g) {
+    const zeilen = kt.gegnerZeilen(g);
+    const kurz = zeilen.map(z => z.replace(' erlittener ', ' '));
+    teile.push(platzZeile({
+      titel: 'Gegner', id: g.id, name: g.name, lp: `${zahl(g.lp)} LP`, klasse: 'platz-gegner',
+      it: [kurz.some((z, i) => z !== zeilen[i]) ? el('p', { class: 'mini-klein' }, 'Erlittener Schaden') : null,
+        el('div', { class: 'marken' }, kurz.map(z => el('span', { class: 'marke' + (/^\+/.test(z) ? ' marke-mehr' : /^(−|-|Immun)/.test(z) ? ' marke-weniger' : '') }, z)))],
+      onweg: () => { zustand.gegner = null; aktualisieren(); }
+    }));
+  }
   fuellen($('#ausruestung-karten'), teile);
+  const etwas = SLOTS.some(s => zustand[s.key]) || zustand.gegner;
+  $('#alles-ablegen').hidden = !etwas;
 }
 
 /* ---------- Einstellungen ---------- */
@@ -583,7 +649,12 @@ async function start() {
   }
   einheiten = await ladeEinheiten();
   pop.el = $('#karte-pop');
-  document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.kachel, #karte-pop')) versteckeKarte(true); });
+  $('#alles-ablegen').addEventListener('click', () => {
+    SLOTS.forEach(s => { zustand[s.key] = null; });
+    zustand.nachtraeglichAuf = ''; zustand.gegner = null;
+    aktualisieren();
+  });
+  document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.kachel, .mini-icon, #karte-pop')) versteckeKarte(true); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') versteckeKarte(true); });
   addEventListener('scroll', () => versteckeKarte(true), { passive: true });
   addEventListener('resize', () => { versteckeKarte(true); pruefeAlleTabellen(); });

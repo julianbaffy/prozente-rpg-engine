@@ -103,8 +103,8 @@ select { max-width: 100%; }
 .stufenwahl { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 .umschalter.stufen button { min-width: 40px; padding: 4px 8px; }
 /* Druck-Feedback: alles Antippbare gibt beim Drücken sichtbar nach */
-.umschalter button, button.klein, .ablegen { transition: transform 160ms var(--ease-out); touch-action: manipulation; }
-.umschalter button:active, button.klein:active, .ablegen:active { transform: scale(0.96); }
+.umschalter button, button.klein, .ablegen, .mini-icon { transition: transform 160ms var(--ease-out); touch-action: manipulation; }
+.umschalter button:active, button.klein:active, .ablegen:active, .mini-icon:active { transform: scale(0.96); }
 .umschalter small { display: block; font-size: 0.7em; color: var(--grau); margin-top: 2px; white-space: nowrap; }
 .umschalter button[aria-pressed="true"] { background: var(--tinte); color: var(--creme); font-weight: bold; }
 .umschalter button[aria-pressed="true"] small { color: var(--sand); }
@@ -252,29 +252,82 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .karte-pop .karte-lp { font-size: 0.85rem; padding: 4px 6px; }
 .karte-pop .karte-wuerfel { font-size: 0.7rem; margin-top: 6px; padding: 3px 2px; }
 
-/* „Deine Ausrüstung“: Karten untereinander */
+.ausruestung { --k-schrift: Calibri, Carlito, "Segoe UI", Candara, "Helvetica Neue", Arial, sans-serif; }
+/* „Deine Ausrüstung“: breit eine kompakte Liste, schmal ein Raster (2 Spalten, ab 600 px so viele wie passen).
+ * Keine Rahmen im Rahmen – getrennt wird nur mit feinen Linien. */
 .ausruestung {
   background: rgba(255, 253, 246, 0.82);
   border: 2px solid var(--tinte);
   outline: 1px solid var(--tinte);
   outline-offset: -6px;
   margin: 8px 0 16px;
-  padding: 16px 14px 18px;
+  padding: 16px 18px 16px;
 }
-.ausruestung h2 { margin: 2px 0 10px; text-align: center; font-size: 1.25rem; }
-.ausruestung h2::after { content: ""; display: block; height: 12px; margin: 5px auto 0; max-width: 300px; background: url("../layout/assets/trenner.png") center / contain no-repeat; }
-.platz { position: relative; margin: 0 0 12px; }
-.platz:last-child { margin-bottom: 0; }
-.platz-titel { display: block; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grau); margin: 0 0 3px 2px; }
-.platz-gegner { margin-top: 18px; padding-top: 12px; border-top: 1.5px dashed var(--grau); }
-.karte-leer { margin: 0; padding: 12px; border: 1.5px dashed var(--grau); text-align: center; font-style: italic; color: var(--grau); }
+.ausruestung-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 0 8px; border-bottom: 1.5px solid var(--tinte); }
+.ausruestung h2 { margin: 0; font-size: 1.2rem; }
+.alles-ablegen { border: 0; background: transparent; color: var(--grau); font-size: 0.85rem; padding: 4px 6px; border-radius: var(--radius); cursor: pointer; min-height: 32px; }
+.alles-ablegen[hidden] { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.platz { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) 32px; column-gap: 12px; row-gap: 6px; padding: 12px 0; border-top: 1px solid var(--linie); align-items: center; }
+#ausruestung-karten > .platz:first-child { border-top: 0; }
+.platz-gegner { border-top: 1.5px dashed var(--grau); }
+.platz.leer { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; }
+.leer-text { margin: 0; font-style: italic; color: var(--grau); font-size: 0.92rem; }
+.platz-titel { margin: 0 0 2px; font-family: var(--k-schrift); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grau); }
+.platz-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
+.platz-name { margin: 0; font-size: 1.05rem; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.platz-kopf > div { min-width: 0; }
+.platz-lp { flex: none; padding: 2px 8px; border-radius: var(--radius); background: var(--sand); font-weight: bold; font-size: 0.88rem; white-space: nowrap; }
+.platz-info { grid-column: 2 / 4; display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--k-schrift); font-size: 0.9rem; }
+.platz-info p { margin: 0; }
+.mini-icon { width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: zoom-in; overflow: hidden; touch-action: manipulation; }
+.mini-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mini-icon:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mini-werte { border-collapse: collapse; width: 100%; max-width: 300px; font-variant-numeric: tabular-nums; }
+.mini-werte th, .mini-werte td { padding: 1px 0; border: 0; background: none; }
+.mini-werte thead th { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; color: var(--grau); text-align: right; text-transform: uppercase; }
+.mini-werte tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+.mini-werte td { text-align: right; width: 2.8em; }
+.mini-werte td.fest { text-align: center; width: auto; }
+.marken { display: flex; flex-wrap: wrap; gap: 5px; }
+.marke { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: 2px 9px; border-radius: 8px; background: var(--sand); font-weight: 700; font-size: 0.82rem; line-height: 1.4; }
+.marke-weniger { background: #E4E9EE; }
+.marke-mehr { background: #F6DCCF; color: var(--rot); }
+.mini-klein { font-size: 0.8rem; color: var(--grau); }
+.mini-text { font-size: 0.85rem; line-height: 1.35; }
+.platz .karte-wahl { margin-top: 2px; font-size: 0.85rem; }
 .ablegen {
-  position: absolute; top: -4px; right: 0;
-  min-width: 32px; min-height: 28px;
-  border: 1px solid var(--linie); border-radius: var(--radius);
-  background: var(--papier); color: var(--grau); cursor: pointer; font-size: 0.85rem;
+  width: 32px; height: 32px; padding: 0; align-self: start;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--grau); cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) { .ablegen:hover { border-color: var(--tinte); color: var(--tinte); } }
+@media (hover: hover) and (pointer: fine) {
+  .ablegen:hover, .alles-ablegen:hover { background: var(--sand); color: var(--tinte); }
+}
+
+/* Schmal (Ausrüstung unter der Auswahl): Raster mit Haarlinien statt Liste */
+@media (max-width: 899px) {
+  #ausruestung-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+  #ausruestung-karten > .platz { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding: 10px 10px 12px; margin: -1px 0 0 -1px; border-top: 1px solid var(--linie); border-left: 1px solid var(--linie); align-content: start; }
+  #ausruestung-karten > .platz:first-child { border-top: 1px solid var(--linie); }
+  #ausruestung-karten > .platz.leer { display: flex; flex-direction: column; gap: 2px; }
+  .platz .mini-icon { width: 40px; height: 40px; }
+  .platz-kopf { padding-right: 28px; flex-wrap: wrap; align-items: center; }
+  .platz-name { font-size: 0.98rem; }
+  .platz .ablegen { position: absolute; top: 6px; right: 4px; }
+  .platz-info { grid-column: 1 / -1; font-size: 0.86rem; }
+  .mini-werte { font-size: 0.82rem; }
+  .mini-werte td { width: auto; padding-left: 0.4em; }
+  .mini-werte thead th { padding-left: 0.4em; font-size: 0.62rem; letter-spacing: 0; }
+  .mini-werte .art::before { display: none; }
+  .platz-titel .lang { display: none; }
+}
+.platz-titel .kurz { display: none; }
+@media (max-width: 899px) { .platz-titel .kurz { display: inline; } }
+@media (min-width: 600px) and (max-width: 899px) {
+  #ausruestung-karten { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
 
 /* ---------- Tabellen ---------- */
 .tabelle-rahmen { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -394,7 +447,7 @@ td.nicht { color: var(--rot); font-style: italic; }
   .ergebnis, .verlauf { padding: 12px 8px 14px; }
   .slot { padding: 0 8px 10px; }
   .raster { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
-  .ausruestung { padding: 10px 8px 12px; }
+  .ausruestung { padding: 12px 12px 12px; }
   .karte-inhalt { grid-template-columns: 76px minmax(0, 1fr); }
   .karte-bild { width: 76px; height: 76px; }
   .karte-wuerfel { font-size: 0.78rem; padding: 4px 2px; }
