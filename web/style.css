@@ -278,7 +278,7 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .platz-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
 .platz-name { margin: 0; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
 .platz-kopf > div { min-width: 0; }
-.platz-lp { flex: none; padding: 2px 8px; border-radius: var(--radius); background: var(--sand); font-weight: bold; font-size: 0.88rem; white-space: nowrap; }
+.platz-lp { flex: none; font-weight: bold; font-size: 0.95rem; white-space: nowrap; }
 .platz-info { grid-column: 2 / 4; display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: var(--k-schrift); font-size: 0.9rem; }
 .platz-info p { margin: 0; }
 .mini-icon { width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: zoom-in; overflow: hidden; touch-action: manipulation; }
@@ -290,10 +290,12 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .mini-werte tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
 .mini-werte td { text-align: right; width: 2.8em; }
 .mini-werte td.fest { text-align: center; width: auto; }
-.marken { display: flex; flex-wrap: wrap; gap: 5px; }
-.marke { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: 2px 9px; border-radius: 8px; background: var(--sand); font-weight: 700; font-size: 0.82rem; line-height: 1.4; }
-.marke-weniger { background: #E4E9EE; }
-.marke-mehr { background: #F6DCCF; color: var(--rot); }
+/* Effekte wie auf den Karten im Material: fett gedruckt, eine Zeile je Effekt (keine Chips).
+ * Hierarchie: Name (Serif, groß) > Effekte (fett) > Tabellenwerte (normal) > Erläuterungen (klein, grau). */
+.marken { display: flex; flex-direction: column; gap: 1px; }
+.marke { overflow-wrap: anywhere; font-weight: 700; font-size: 0.9rem; line-height: 1.35; }
+.marke-weniger { color: #24527A; }
+.marke-mehr { color: var(--rot); }
 .mini-klein { font-size: 0.8rem; color: var(--grau); }
 .mini-text { font-size: 0.85rem; line-height: 1.35; }
 .platz .karte-wahl { margin-top: 2px; font-size: 0.85rem; }
@@ -333,6 +335,13 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 /* Solange nur 2 Spalten passen (unter ca. 732 px; 3 × 220 px brauchen so viel), läuft ein einzelnes letztes Feld über beide */
 @media (max-width: 731px) {
   #ausruestung-karten > .platz-breit { grid-column: 1 / -1; }
+}
+/* Felder über die ganze Breite (schmal): Effekte nebeneinander statt untereinander */
+@media (max-width: 899px) {
+  #ausruestung-karten > .platz-gegner .marken { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
+}
+@media (max-width: 731px) {
+  #ausruestung-karten > .platz-breit .marken { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
 }
 .platz-titel .kurz { display: none; }
 @media (max-width: 899px) { .platz-titel .kurz { display: inline; } }
