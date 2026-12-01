@@ -16,6 +16,7 @@
   --radius: 6px;
   /* Bewegung: kräftiges ease-out für alles, was auf den Nutzer reagiert */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* Bewegung auf dem Bildschirm (gleitende Marke) */
   --gold-innen: inset 0 0 0 2px var(--gold), inset 0 0 10px 2px rgba(242, 211, 107, 0.95), inset 0 0 22px 4px rgba(201, 162, 39, 0.45);
 }
 
@@ -113,6 +114,19 @@ select { max-width: 100%; }
 .umschalter small { display: block; font-size: 0.7em; color: var(--grau); margin-top: 2px; white-space: nowrap; }
 .umschalter button[aria-pressed="true"] { background: var(--tinte); color: var(--creme); font-weight: bold; }
 .umschalter button[aria-pressed="true"] small { color: var(--sand); }
+/* Gleitender Hintergrund (Würfel, Rechenweg): Marke hinter den Knöpfen, nur transform wird animiert */
+.umschalter.mit-marke { position: relative; isolation: isolate; }
+.umschalter.mit-marke button { position: relative; z-index: 1; background: transparent; transition: transform 160ms var(--ease-out), color 200ms ease; }
+.umschalter.mit-marke button[aria-pressed="true"] { background: transparent; font-weight: inherit; }   /* gleiche Schriftstärke: Breite bleibt gleich, die Marke gleitet ohne Sprung */
+.umschalter.mit-marke button small { transition: color 200ms ease; }
+.marke-hinten {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 100px; z-index: 0;
+  background: var(--tinte); transform-origin: 0 0; pointer-events: none;
+  transition: transform 240ms var(--ease-in-out);
+}
+.marke-hinten.sofort { transition: none; }
+/* Die feine Trennlinie links vom Knopf soll über der Marke nicht hell durchscheinen */
+.umschalter.mit-marke button[aria-pressed="true"], .umschalter.mit-marke button[aria-pressed="true"] + button { border-left-color: transparent; }
 button.klein {
   min-height: 44px;
   margin-left: 8px;
@@ -505,6 +519,7 @@ td.nicht { color: var(--rot); font-style: italic; }
 @media (prefers-reduced-motion: reduce) {
   .kachel:active, .umschalter button:active, button.klein:active, .ablegen:active { transform: none; }
   .slot > summary::before { transition: none; }
+  .marke-hinten { transition: none; }
   .karte-pop, .karte-pop.offen { transform: none; }
   .leiste { transform: none; opacity: 0; transition: opacity 150ms ease, visibility 0s linear 150ms; }
   .leiste.offen { opacity: 1; transition: opacity 200ms ease, visibility 0s; }

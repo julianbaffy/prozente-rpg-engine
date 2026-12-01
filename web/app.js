@@ -347,11 +347,32 @@ function zeichneAusruestung() {
 }
 
 /* ---------- Einstellungen ---------- */
+/* Umschalter mit gleitendem Hintergrund (Würfel, Rechenweg): Die Knöpfe werden nur einmal gebaut, danach nur
+ * aria-pressed gesetzt; eine dunkle Marke hinter den Knöpfen gleitet per transform zum gewählten Knopf.
+ * Beim ersten Zeichnen und bei Größenänderungen springt sie ohne Übergang an ihren Platz. */
 function umschalter(ziel, optionen, key) {
-  fuellen(ziel, ...optionen.map(o => el('button', {
-    type: 'button', 'aria-pressed': String(zustand[key] === o.key), 'data-fokus': key + '-' + o.key,
-    onclick: () => { zustand[key] = o.key; aktualisieren(); }
-  }, o.titel, o.klein ? el('small', {}, o.klein) : null)));
+  if (ziel.dataset.gebaut !== key) {
+    ziel.dataset.gebaut = key;
+    ziel.classList.add('mit-marke');
+    fuellen(ziel, el('span', { class: 'marke-hinten', 'aria-hidden': 'true' }), ...optionen.map(o => el('button', {
+      type: 'button', 'data-wert': o.key, 'data-fokus': key + '-' + o.key,
+      onclick: () => { zustand[key] = o.key; aktualisieren(); }
+    }, o.titel, o.klein ? el('small', {}, o.klein) : null)));
+    new ResizeObserver(() => setzeMarke(ziel, true)).observe(ziel);
+  }
+  ziel.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(zustand[key] === b.dataset.wert)));
+  setzeMarke(ziel);
+}
+function setzeMarke(ziel, sofort = false) {
+  const marke = ziel.querySelector('.marke-hinten');
+  const knopf = ziel.querySelector('button[aria-pressed="true"]');
+  if (!marke || !knopf || !knopf.offsetWidth) return;
+  if (!marke.dataset.platziert) sofort = true;            // erstes Mal: nicht von links hereinrutschen
+  marke.classList.toggle('sofort', sofort);
+  // Breite über scaleX einer 100 px breiten Marke – so wird nur transform animiert
+  marke.style.transform = `translateX(${knopf.offsetLeft}px) scaleX(${knopf.offsetWidth / 100})`;
+  marke.dataset.platziert = '1';
+  if (sofort) { void marke.offsetWidth; marke.classList.remove('sofort'); }
 }
 function zeichneEinstellungen() {
   const st = gewaehlteStufen();
