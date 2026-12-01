@@ -33,12 +33,18 @@
 
   <main>
     <section class="einstellungen" aria-label="Einstellungen">
-      <div class="stufenwahl">
-        <span id="stufe-titel">Stufe</span>
+      <div class="gruppe stufenwahl">
+        <span class="gruppe-titel" id="stufe-titel">Stufe</span>
         <div class="umschalter stufen" role="group" aria-labelledby="stufe-titel" id="stufe"></div>
       </div>
-      <div class="umschalter" role="group" aria-label="Würfelwurf" id="modus"></div>
-      <div class="umschalter" role="group" aria-label="Rechenweg" id="rechenweg"></div>
+      <div class="gruppe">
+        <span class="gruppe-titel" id="modus-titel">Würfel</span>
+        <div class="umschalter" role="group" aria-labelledby="modus-titel" id="modus"></div>
+      </div>
+      <div class="gruppe">
+        <span class="gruppe-titel" id="rechenweg-titel">Rechenweg</span>
+        <div class="umschalter" role="group" aria-labelledby="rechenweg-titel" id="rechenweg"></div>
+      </div>
     </section>
 
     <div class="werkbank">

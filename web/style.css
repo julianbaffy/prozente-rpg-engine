@@ -50,7 +50,9 @@ main, .kopf { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(saf
 }
 .untertitel { margin: 8px 0 0; color: var(--grau); font-style: italic; }
 
-/* ---------- Abschnitte (Karten mit Doppelrahmen wie auf den Arbeitsblättern) ---------- */
+/* ---------- Abschnitte ----------
+ * Doppelrahmen wie auf den Arbeitsblättern nur für die Hauptbereiche (Ausrüstung, Ergebnis, Verlauf);
+ * Einstellungen und Auswahl bekommen einen einfachen Rahmen – so ist erkennbar, was wichtiger ist. */
 .einstellungen, .slot, .ergebnis, .verlauf {
   background: rgba(255, 253, 246, 0.82);
   border: 2px solid var(--tinte);
@@ -59,6 +61,7 @@ main, .kopf { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(saf
   border-radius: 2px;
   margin: 16px 0;
 }
+.einstellungen, .slot { border-width: 1.5px; outline: 0; border-radius: var(--radius); }
 .ergebnis, .verlauf { padding: 14px 16px 16px; }
 .ergebnis h2, .verlauf h2 {
   margin: 4px 0 12px;
@@ -76,7 +79,7 @@ main, .kopf { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(saf
 h3 { font-size: 1.1rem; margin: 18px 0 8px; }
 
 /* ---------- Einstellungen ---------- */
-.einstellungen { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; padding: 14px 16px; }
+.einstellungen { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; justify-content: center; padding: 14px 16px; }
 .einstellungen label { display: flex; align-items: center; gap: 8px; }
 select, input[type="number"] {
   font-size: 16px;                       /* verhindert Zoom auf dem iPhone */
@@ -100,7 +103,9 @@ select { max-width: 100%; }
   line-height: 1.1;
 }
 .umschalter button:first-child { border-left: 0; }
-.stufenwahl { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.gruppe { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
+.gruppe-titel { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grau); }
+.stufenwahl { max-width: 100%; }
 .umschalter.stufen button { min-width: 40px; padding: 4px 8px; }
 /* Druck-Feedback: alles Antippbare gibt beim Drücken sichtbar nach */
 .umschalter button, button.klein, .ablegen, .mini-icon { transition: transform 160ms var(--ease-out); touch-action: manipulation; }
@@ -152,6 +157,8 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .slot-wahl { color: var(--grau); font-style: italic; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
 .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+/* Breit: kleinere Kacheln, damit alle Abschnitte neben dem mitlaufenden Kasten Platz haben (weniger Scrollweg) */
+@media (min-width: 900px) { .raster { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; } }
 /* Quadratisch auch in Safari (iPad): Safari rechnet aspect-ratio bei <button> mit Bild unzuverlässig
  * (Höhe aus dem Bild bzw. Strecken auf die Zeilenhöhe). Daher: nicht strecken, keine Mindesthöhe aus dem
  * Inhalt, und das Bild selbst ist quadratisch – dann ist es die Kachel auch ohne aspect-ratio. */
@@ -393,6 +400,11 @@ table.werte tbody th[scope="row"], table.werte tfoot th[scope="row"], table.wert
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.schaden { font-weight: bold; }
 td.treffer { font-weight: bold; color: var(--rot); }
+/* Antwort-Spalten (Angriff gegen den Gegner bzw. neuer Schaden): hellgold hinterlegt, Kopf mit goldener Schrift */
+table.werte tbody td.ziel, table.werte tbody tr:nth-child(even) > td.ziel { background: #FBF1D2; }
+table.werte tfoot td.ziel { background: #F2DE9B; }
+table.werte thead th.ziel { color: var(--gold-hell); }
+table.werte thead tr.unterkopf th.ziel { background: #F2DE9B; color: var(--tinte); }
 .leer td, .leer th { color: var(--grau); font-style: italic; }
 .mods div { white-space: nowrap; }
 .von { color: var(--grau); font-size: 0.85em; }
@@ -430,8 +442,8 @@ td.nicht { color: var(--rot); font-style: italic; }
 .text-seite p { margin: 0 0 8px; }
 .zurueck { margin-top: 18px !important; }
 .fehler { color: var(--rot); padding: 16px; }
-.kampf { margin-top: 8px; }
-.kampf h3 { text-align: center; }
+.kampf { margin-top: 20px; padding-top: 6px; border-top: 1px solid var(--linie); }
+.kampf h3 { text-align: center; font-size: 1rem; margin-top: 12px; }
 .anzahl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
 
 /* ---------- Diagramme ---------- */
@@ -459,6 +471,7 @@ td.nicht { color: var(--rot); font-style: italic; }
   font-size: 0.95rem;
 }
 .leiste.offen { transform: none; visibility: visible; transition: transform 250ms var(--ease-out), visibility 0s; }
+.leiste.offen.weg { transform: translateY(calc(100% + 12px)); visibility: hidden; transition: transform 200ms var(--ease-out), visibility 0s linear 200ms; }
 .leiste strong { color: var(--gold-hell); font-size: 1.1rem; white-space: nowrap; }
 .leiste span { text-align: center; }
 @media (max-width: 600px) {
@@ -495,6 +508,7 @@ td.nicht { color: var(--rot); font-style: italic; }
   .karte-pop, .karte-pop.offen { transform: none; }
   .leiste { transform: none; opacity: 0; transition: opacity 150ms ease, visibility 0s linear 150ms; }
   .leiste.offen { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
+  .leiste.offen.weg { transform: none; opacity: 0; transition: opacity 150ms ease, visibility 0s linear 150ms; }
 }
 @media print {
   body { background: none; padding: 0; }

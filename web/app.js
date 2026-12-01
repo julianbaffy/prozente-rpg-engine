@@ -26,7 +26,7 @@ const zustand = {
   waffe: null, ruestung: null, zauber: null, nachtraeglichAuf: '', gegner: null,
   n: null,                     // Anzahl Angriffe im Verlauf (null = automatisch)
   stufe: null,                 // gewählte Stufen, z. B. '3,8' (null = alle)
-  modus: matchMedia('(min-width: 760px)').matches ? 'alle' : 'mittel',
+  modus: 'mittel',              // Standardrechnung im Material; „Alle“ bleibt wählbar
   rechenweg: 'bonus'
 };
 
@@ -375,10 +375,9 @@ function modZelle(q) {
 }
 
 function zeichneErgebnis() {
-  const ziel = $('#ergebnis');
   const b = build();
   if (!Object.keys(b).some(k => SLOTS.some(s => s.key === k))) {
-    fuellen(ziel, el('p', { class: 'hinweis' }, 'Wähle oben mindestens einen Gegenstand.'));
+    fuellen($('#ergebnis'), el('p', { class: 'hinweis' }, 'Wähle oben mindestens einen Gegenstand.'));
     return;
   }
   const profil = rpg.profil(b);
@@ -390,15 +389,17 @@ function zeichneErgebnis() {
   const bonusSpalte = zustand.rechenweg === 'bonus';
 
   // Kopf: bei „Alle“ zweizeilig (Min / Mittel / Max unter jeder Wertespalte)
-  const wert = (titel) => el('th', { scope: 'colgroup', colspan: modi.length }, titel);
+  const wert = (titel, klasse = null) => el('th', { scope: 'colgroup', colspan: modi.length, class: klasse }, titel);
+  // Die Spalten mit der Antwort (Angriff gegen den Gegner, sonst neuer Schaden) werden hervorgehoben
+  const ziel = g ? 'treffer' : 'schaden';
   const kopf1 = el('tr', {},
     el('th', { scope: 'col', rowspan: mehrere ? 2 : 1 }, 'Schadensart'),
     wert(mehrere ? 'Grundschaden' : `Grundschaden (${modi[0].titel})`),
     el('th', { scope: 'col', rowspan: mehrere ? 2 : 1 }, 'Modifikatoren'),
     bonusSpalte ? wert('Bonus') : el('th', { scope: 'col', rowspan: mehrere ? 2 : 1 }, 'Faktor'),
-    wert('neuer Schaden'),
+    wert('neuer Schaden', ziel === 'schaden' ? 'ziel' : null),
     g ? el('th', { scope: 'col', rowspan: mehrere ? 2 : 1, class: 'gegner-spalte' }, `Faktor ${g.name}`) : null,
-    g ? wert('Angriff') : null);
+    g ? wert('Angriff', 'ziel') : null);
   const kopf2 = mehrere ? el('tr', { class: 'unterkopf' },
     [0, 1, 2, 3].filter(i => (bonusSpalte || i !== 1) && (g || i !== 3)).flatMap(() => modi.map(m => el('th', { scope: 'col' }, m.titel)))) : null;
 
@@ -437,7 +438,12 @@ function zeichneErgebnis() {
     el('thead', {}, kopf1, kopf2),
     el('tbody', {}, koerper.length ? koerper : el('tr', {}, el('td', { colspan: 99, class: 'hinweis' }, 'Diese Ausrüstung macht keinen Schaden.'))),
     el('tfoot', {}, fuss));
-  fuellen(ziel, 
+  tabelle.querySelectorAll('td.' + ziel).forEach(td => td.classList.add('ziel'));
+  if (mehrere) {               // Unterkopf (Min/Mittel/Max) der Antwort-Spalten ebenfalls markieren
+    const unter = [...tabelle.querySelectorAll('tr.unterkopf th')];
+    unter.slice(-modi.length).forEach(th => th.classList.add('ziel'));
+  }
+  fuellen($('#ergebnis'), 
     rahmen(tabelle),
     el('p', { class: 'erklaerung' }, bonusSpalte
       ? 'Bonus = Grundschaden · Modifikator; neuer Schaden = Grundschaden + Bonus. Modifikatoren auf dieselbe Schadensart werden addiert.'
@@ -590,8 +596,19 @@ function zeichneLeiste() {
   teile.push(el('a', { href: '#ergebnis-titel', onclick: ev => { ev.preventDefault(); $('#ergebnis-titel').scrollIntoView({ behavior: 'smooth' }); } }, 'Tabelle ↓'));
   fuellen(leiste, ...teile);
   leiste.classList.add('offen');            // gleitet beim ersten Mal von unten herein
-  leiste.setAttribute('aria-hidden', 'false');
+  pruefeLeiste();
 }
+/** Die Leiste ist eine Abkürzung zur Antwort: Solange die Gesamt-Zeile der Ergebnistabelle zu sehen ist, tritt sie zurück. */
+function pruefeLeiste() {
+  const leiste = $('#leiste');
+  const fuss = document.querySelector('#ergebnis table.werte tfoot');
+  const r = fuss?.getBoundingClientRect();
+  const sichtbar = !!r && r.top < innerHeight && r.bottom > 0;
+  leiste.classList.toggle('weg', sichtbar);
+  leiste.setAttribute('aria-hidden', String(!leiste.classList.contains('offen') || sichtbar));
+}
+let leisteRahmen = 0;
+const leisteBeimScrollen = () => { cancelAnimationFrame(leisteRahmen); leisteRahmen = requestAnimationFrame(pruefeLeiste); };
 
 /* ---------- Tabellen: Hinweis, dass es nach rechts weitergeht ---------- */
 /** Scrollbereich in einer Hülle; die Hülle trägt den Verlauf am rechten Rand (.mehr-rechts). */
@@ -680,8 +697,8 @@ async function start() {
   });
   document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.kachel, .mini-icon, #karte-pop')) versteckeKarte(true); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') versteckeKarte(true); });
-  addEventListener('scroll', () => versteckeKarte(true), { passive: true });
-  addEventListener('resize', () => { versteckeKarte(true); pruefeAlleTabellen(); });
+  addEventListener('scroll', () => { versteckeKarte(true); leisteBeimScrollen(); }, { passive: true });
+  addEventListener('resize', () => { versteckeKarte(true); pruefeAlleTabellen(); leisteBeimScrollen(); });
   document.addEventListener('scroll', ev => { if (ev.target.classList?.contains('tabelle-rahmen')) pruefeScroll(ev.target); }, { capture: true, passive: true });
   matchMedia('(max-width: 599px)').addEventListener('change', zeichneVerlauf);   // Handy gedreht: Diagramm neu zeichnen
   ausAdresse();
