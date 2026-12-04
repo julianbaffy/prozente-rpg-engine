@@ -369,8 +369,12 @@ function setzeMarke(ziel, sofort = false) {
   if (!marke || !knopf || !knopf.offsetWidth) return;
   if (!marke.dataset.platziert) sofort = true;            // erstes Mal: nicht von links hereinrutschen
   marke.classList.toggle('sofort', sofort);
-  // Breite über scaleX einer 100 px breiten Marke – so wird nur transform animiert
-  marke.style.transform = `translateX(${knopf.offsetLeft}px) scaleX(${knopf.offsetWidth / 100})`;
+  // Breite über scaleX einer 100 px breiten Marke – so wird nur transform animiert.
+  // offsetLeft/-Width sind auf ganze Pixel gerundet; auf Handys mit hoher Pixeldichte blieb dadurch ein heller Rand.
+  // Darum 1 px Überstand je Seite – der Umschalter (overflow: hidden) schneidet ihn ab, zum Nachbarn hin liegt er
+  // unter dessen Trennlinie. (getBoundingClientRect ginge genauer, misst aber den beim Drücken verkleinerten Knopf.)
+  const x = knopf.offsetLeft - 1, b = knopf.offsetWidth + 2;
+  marke.style.transform = `translateX(${x}px) scaleX(${b / 100})`;
   marke.dataset.platziert = '1';
   if (sofort) { void marke.offsetWidth; marke.classList.remove('sofort'); }
 }
