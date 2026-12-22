@@ -112,7 +112,7 @@ select, input[type="number"] {
   background: var(--papier);
 }
 input[type="number"] { width: 5.5em; }
-select { max-width: 100%; }
+select { max-width: 100%; cursor: pointer; }
 .umschalter { display: inline-flex; border: 1.5px solid var(--tinte); border-radius: var(--radius); overflow: hidden; background: var(--papier); }
 .umschalter button {
   min-height: 44px;
@@ -175,9 +175,10 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 .werkbank { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; align-items: start; }
 @media (min-width: 900px) {
   .werkbank { grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); }
-  /* Gescrollt wird nur innerhalb der Karten-Liste – so laufen die Karten nie über den inneren Rahmen */
+  /* Gescrollt wird nur innerhalb der Karten-Liste – so laufen die Karten nie über den inneren Rahmen.
+   * Kein overscroll-behavior: contain, sonst scrollt die Seite nicht, solange die Maus über dem Kasten steht. */
   .ausruestung { position: sticky; top: 12px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); display: flex; flex-direction: column; }
-  #ausruestung-karten { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; padding: 4px 2px; margin: 0 -2px; }
+  #ausruestung-karten { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; padding: 4px 2px; margin: 0 -2px; }
 }
 .auswahl { display: grid; grid-template-columns: minmax(0, 1fr); }
 .auswahl > * { min-width: 0; }
