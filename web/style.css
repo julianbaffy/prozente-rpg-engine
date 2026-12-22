@@ -224,14 +224,15 @@ summary:focus-visible { box-shadow: var(--gold-innen); }
 }
 .kachel img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; display: block; border: 1px solid var(--tinte); border-radius: 3px; pointer-events: none; }
 .kachel[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-hell); }
-/* Gold, das nach innen scheint – als Schicht ÜBER dem Bild, damit man es auch auf dunklen Icons sieht */
+/* Gewählt = nur goldener Rand (oben). Das Gold, das nach innen scheint, gehört zu Hover und Tastatur-Fokus –
+ * als Schicht ÜBER dem Bild, damit man es auch auf dunklen Icons sieht */
 .kachel:active { transform: scale(0.96); }
 /* Der Schatten liegt fest auf der Schicht, eingeblendet wird nur die Deckkraft (läuft auf dem Compositor) */
 .kachel::before {
   content: ""; position: absolute; inset: 4px; border-radius: 3px; pointer-events: none;
   box-shadow: var(--gold-innen); opacity: 0; transition: opacity 150ms var(--ease-out); z-index: 1;
 }
-.kachel[aria-pressed="true"]::before, .kachel:focus-visible::before { opacity: 1; }
+.kachel:focus-visible::before { opacity: 1; }
 .kachel:focus-visible { border-color: var(--gold); box-shadow: none; }
 @media (hover: hover) and (pointer: fine) {        /* Zeigen mit der Maus sieht aus wie der Tastatur-Fokus (nicht bei Touch/Stift) */
   .kachel:hover { border-color: var(--gold); }
