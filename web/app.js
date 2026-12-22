@@ -498,7 +498,7 @@ function zeichneErgebnis() {
     el('p', { class: 'erklaerung' }, bonusSpalte
       ? 'Bonus = Grundschaden · Modifikator; neuer Schaden = Grundschaden + Bonus. Modifikatoren auf dieselbe Schadensart werden addiert.'
       : 'neuer Schaden = Grundschaden · (1 + Summe der Modifikatoren). Modifikatoren auf dieselbe Schadensart werden addiert.'),
-    g ? el('p', { class: 'erklaerung' }, `Schaden pro Angriff = Schaden · Faktor des Gegners (Widerstand verringert, Anfälligkeit erhöht, immun = 0).`) : null,
+    g ? el('p', { class: 'erklaerung' }, `Schaden pro Angriff = neuer Schaden · Faktor des Gegners (Widerstand verringert, Anfälligkeit erhöht, immun = 0).`) : null,
     g ? kampfBlock(b, g, modi) : null);
 }
 
