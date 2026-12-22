@@ -23,6 +23,10 @@
   <meta name="twitter:image" content="https://julianbaffy.github.io/prozente-rpg-engine/web/og-bild.jpg">
   <meta name="theme-color" content="#2E2114">
   <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="../engine.js">
+  <link rel="modulepreload" href="../layout/kartentext.js">
+  <link rel="modulepreload" href="../layout/uebersichten.js">
+  <link rel="preload" href="../gegenstaende.json" as="fetch" crossorigin>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -48,10 +52,10 @@
     </section>
 
     <div class="werkbank">
-      <section class="auswahl" id="auswahl" aria-label="Ausrüstung wählen"></section>
+      <section class="auswahl" id="auswahl" aria-label="Ausrüstung wählen"><p class="hinweis">Gegenstände werden geladen …</p></section>
       <aside class="ausruestung" aria-labelledby="ausruestung-titel">
         <div class="ausruestung-kopf">
-          <h2 id="ausruestung-titel">Deine Ausrüstung</h2>
+          <h2 id="ausruestung-titel" tabindex="-1">Deine Ausrüstung</h2>
           <button type="button" class="alles-ablegen" id="alles-ablegen" data-fokus="alles-ablegen" hidden>Alles ablegen</button>
         </div>
         <div id="ausruestung-karten"></div>
@@ -59,7 +63,7 @@
     </div>
 
     <section class="ergebnis" aria-labelledby="ergebnis-titel">
-      <h2 id="ergebnis-titel">Schaden pro Angriff</h2>
+      <h2 id="ergebnis-titel" tabindex="-1">Schaden pro Angriff</h2>
       <div id="ergebnis"></div>
     </section>
 
@@ -73,7 +77,7 @@
     <p>© 2026 Julian Baldauf · <a href="https://github.com/julianbaffy/prozente-rpg-engine/blob/main/LICENSE">MIT-Lizenz</a> · mithilfe von KI erstellt · <a href="impressum.html">Impressum</a></p>
   </footer>
 
-  <div class="karte-pop" id="karte-pop" aria-hidden="true"></div>
+  <div class="karte-pop" id="karte-pop" role="tooltip" aria-hidden="true"></div>
   <div class="leiste" id="leiste" role="status" aria-live="polite" aria-hidden="true"></div>
 
   <noscript><p class="hinweis">Für den Rechner muss JavaScript eingeschaltet sein.</p></noscript>

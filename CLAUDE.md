@@ -20,6 +20,7 @@ Ausführliches Konzept: `KONZEPT.md` (Stufen 1–9, Regeln, Gegenstände, offene
 - `node layout/build-karten.js [stufe | gegner | gegner-3 | uebersicht 3|4|7|8]` – Gegenstands-/Gegnerkarten, Übersichten
 - `node layout/build-regeln.js [--mit-ruestung]` – Regel-Präsentation
 - `node layout/make-icons.js` – Icons neu erzeugen
+- `python3 layout/make-web-icons.py` – kleine WebP-Icons fürs Web-Tool (`layout/assets/icons-web/`) aus `icons-klein/`; nach `make-icons.js` ausführen
 - `python3 layout/make-og-bild.py` – Vorschaubild für Links (`web/og-bild.jpg`, 1200 × 630) neu erzeugen; OG-Tags in `index.html` und `web/index.html` nutzen absolute Adressen unter `https://julianbaffy.github.io/prozente-rpg-engine/`
 
 ## Wichtige Arbeitsregeln
@@ -61,6 +62,7 @@ Zweck: Julian und Schüler prüfen damit eigene Rechnungen (Gegenstände wählen
 - `app.js` stellt nur dar; Zahlen kommen aus `profil()`, `treffer()`, `kampf()`, `schadenNachRunden()` und `verlauf()` der Engine. Der Zustand (Auswahl, Würfel, Rechenweg) steht in der Adresse (`#waffe=…&gegner=…`), Links lassen sich teilen.
 - Stufenwahl (Mehrfachauswahl, `#stufe=3,8`): Stufe 1–3 zeigen alles bis zu dieser Stufe (Stufe 3 allein = 1 + 2 + 3). Ab Stufe 4: Inhalt der Übersicht plus alles, was im Arbeitsblatt mit Namen vorkommt (`einheit-N.json` wird geladen). Die Übersichts-Inhalte stehen in `layout/uebersichten.js` und werden von `build-karten.js` und `web/app.js` gemeinsam genutzt. Einheiten ohne Gegenstände (5) erscheinen nicht. Nach Änderungen an den Arbeitsblättern also `node arbeitsblaetter.js N` laufen lassen.
 - Funktionen: Waffe/Rüstung/Zaubergegenstand wählen, Gegner wählen, Min/Mittel/Max, Aufbau/Zins-Verlauf, Gesamtschaden gegen einen Gegner.
+- Schrift: Cambria; wo sie fehlt (Mac, iPad, Android), lädt die Seite Caladea aus `web/schrift/` (gleiche Maße, Apache-Lizenz). Georgia nicht verwenden: Mediävalziffern, die 0 sieht aus wie ein o.
 - Optik: Fantasy / Pen-and-Paper, passend zu den Arbeitsblättern; für Handy und Tablet im Klassenraum geeignet.
 - Lokal testen mit einem Server im Repo-Hauptordner (z. B. `npx serve .` oder `python3 -m http.server`), da Module und `fetch` nicht über `file://` laufen.
 

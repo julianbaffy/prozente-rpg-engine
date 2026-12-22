@@ -5,7 +5,8 @@ import { erzeuge } from '../engine.js';
 import * as kt from '../layout/kartentext.js';   // dieselben Kartentexte wie die gedruckten Gegenstandskarten
 import { uebersichtIds } from '../layout/uebersichten.js';   // Inhalt der laminierten Übersichten, wie build-karten.js
 
-const ICONS = '../layout/assets/icons-klein/';
+const ICONS = '../layout/assets/icons-web/';            // 192 px WebP, erzeugt mit layout/make-web-icons.py
+const ICONS_ERSATZ = '../layout/assets/icons-klein/';   // 300 px JPG, falls ein WebP fehlt
 const SLOTS = [
   { key: 'waffe', titel: 'Waffe' },
   { key: 'ruestung', titel: 'Rüstung' },
@@ -22,13 +23,14 @@ const MAX_N = 60;            // höchstens so viele Angriffe im Verlauf
 let rpg, daten;
 let einheiten = [];         // [{nr, titel, ids}] – welche Gegenstände/Gegner im Arbeitsblatt der Einheit vorkommen
 const zu = new Set();      // eingeklappte Abschnitte
-const zustand = {
+const STANDARD = {
   waffe: null, ruestung: null, zauber: null, nachtraeglichAuf: '', gegner: null,
   n: null,                     // Anzahl Angriffe im Verlauf (null = automatisch)
   stufe: null,                 // gewählte Stufen, z. B. '3,8' (null = alle)
   modus: 'mittel',              // Standardrechnung im Material; „Alle“ bleibt wählbar
   rechenweg: 'bonus'
 };
+const zustand = { ...STANDARD };
 
 /* ---------- Hilfen ---------- */
 const $ = sel => document.querySelector(sel);
@@ -45,6 +47,23 @@ const el = (tag, attrs = {}, ...kinder) => {
 };
 /** Wie replaceChildren, überspringt aber null/false und glättet Arrays. */
 const fuellen = (ziel, ...kinder) => ziel.replaceChildren(...kinder.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false));
+/** Icon eines Gegenstands oder Gegners. */
+const icon = (id, attrs = {}) => el('img', { src: ICONS + id + '.webp', alt: '', width: 192, height: 192, ...attrs,
+  onerror: ev => { if (!ev.target.src.endsWith('.jpg')) ev.target.src = ICONS_ERSATZ + id + '.jpg'; } });
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, ...kinder) => {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v);
+  kinder.flat(Infinity).forEach(k => k !== null && k !== undefined && e.append(k));
+  return e;
+};
+/* Zeichen als SVG in einer Strichstärke und in Textfarbe (Emojis sehen auf jedem Gerät anders aus) */
+const zeichen = (inhalt, klasse = '') => svg('svg', { viewBox: '0 0 16 16', class: 'zeichen ' + klasse, 'aria-hidden': 'true' }, inhalt);
+const strich = d => svg('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const wuerfel = () => zeichen([
+  svg('rect', { x: 1.8, y: 1.8, width: 12.4, height: 12.4, rx: 2.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 }),
+  [[5.2, 5.2], [10.8, 5.2], [8, 8], [5.2, 10.8], [10.8, 10.8]].map(([cx, cy]) => svg('circle', { cx, cy, r: 1.15, fill: 'currentColor' }))]);
+const haken = () => el('span', { class: 'ok' }, ' ', zeichen(strich('M3 8.5l3.4 3.5L13 4.5')), el('span', { class: 'sr' }, ' besiegt'));
 const zahl = x => rpg.fmt(Math.abs(x) < 1e-9 ? 0 : x);
 const prozent = p => (p >= 0 ? '+' : '−') + zahl(Math.abs(p)) + ' %';
 const faktorText = f => zahl(f);
@@ -69,6 +88,9 @@ function ausAdresse() {
   for (const k of SCHLUESSEL) if (p.has(k)) zustand[k] = p.get(k) || (k === 'nachtraeglichAuf' ? '' : null);
   SLOTS.forEach(s => { const id = zustand[s.key]; if (id && !daten.gegenstaende.some(i => i.id === id && i.slot === s.key)) zustand[s.key] = null; });
   if (zustand.gegner && !daten.gegner.some(g => g.id === zustand.gegner)) zustand.gegner = null;
+  if (zustand.modus !== 'alle' && !MODI.some(m => m.key === zustand.modus)) zustand.modus = STANDARD.modus;      // Tippfehler im Link
+  if (!['bonus', 'faktor'].includes(zustand.rechenweg)) zustand.rechenweg = STANDARD.rechenweg;
+  if (!daten.quellen.includes(zustand.nachtraeglichAuf)) zustand.nachtraeglichAuf = '';
   const gueltig = gewaehlteStufen().filter(n => einheiten.some(e => e.nr === n));
   zustand.stufe = gueltig.length ? [...new Set(gueltig)].sort((a, b) => a - b).join(',') : null;
   zustand.n = zustand.n && Number(zustand.n) >= 1 ? Math.min(MAX_N, Math.round(Number(zustand.n))) : null;
@@ -88,7 +110,7 @@ function aufbauText(a) {
 
 /* ---------- Karten wie im Material (Texte aus layout/kartentext.js, wie die gedruckten Karten) ---------- */
 function bildKarte(id, name) {
-  return el('img', { class: 'karte-bild', src: ICONS + id + '.jpg', alt: name, width: 300, height: 300 });
+  return icon(id, { class: 'karte-bild', alt: name });
 }
 function karteRahmen(name, typ, inhalt, fuss) {
   return el('article', { class: 'karte' },
@@ -141,6 +163,8 @@ function zeigeKarte(id, anker, fest = false, sofort = false) {
   const warOffen = pop.offen;
   if (pop.id !== id) fuellen(pop.el, karteVon(id));
   pop.id = id; pop.fest = fest;
+  if (pop.anker !== anker) pop.anker?.removeAttribute('aria-describedby');
+  pop.anker = anker; anker.setAttribute('aria-describedby', 'karte-pop');      // Vorlesehilfen lesen die Karte zum Icon mit
   const r = anker.getBoundingClientRect(), b = pop.el.offsetWidth, h = pop.el.offsetHeight, rand = 8;
   const unten = r.bottom + 8 + h <= innerHeight - rand || r.top - 8 - h < rand;
   let y = unten ? r.bottom + 8 : r.top - 8 - h;
@@ -162,7 +186,8 @@ function versteckeKarte(auchFest = false) {
   if (pop.offen) pop.warmBis = performance.now() + WARM;
   pop.el.classList.remove('sofort', 'offen');      // Ausblenden immer mit (kurzer) Transition
   pop.el.setAttribute('aria-hidden', 'true');
-  pop.offen = false; pop.id = null; pop.fest = false;
+  pop.anker?.removeAttribute('aria-describedby');
+  pop.offen = false; pop.id = null; pop.fest = false; pop.anker = null;
 }
 
 /* ---------- Auswahl: nur Icons ---------- */
@@ -186,12 +211,12 @@ function kachel(item, slot, onwahl) {
       // Auf Touch-Geräten bleibt die Karte des getippten Icons stehen, bis woanders getippt wird
       if (touch) zeigeKarte(id, ev.currentTarget, true);
     }
-  }, el('img', { src: ICONS + id + '.jpg', alt: '', loading: 'lazy', width: 300, height: 300, draggable: 'false' }));
+  }, icon(id, { loading: 'lazy', draggable: 'false' }));
 }
 
 function wahlText(key) {
-  if (key === 'gegner') return zustand.gegner ? rpg.gegner(zustand.gegner).name : '– ohne Gegner –';
-  return zustand[key] ? rpg.item(zustand[key]).name : '– nichts gewählt –';
+  if (key === 'gegner') return zustand.gegner ? rpg.gegner(zustand.gegner).name : 'ohne Gegner';
+  return zustand[key] ? rpg.item(zustand[key]).name : 'nichts gewählt';
 }
 function abschnitt(key, titel, inhalt, klasse = '') {
   return el('details', { class: 'slot ' + klasse, open: !zu.has(key), ontoggle: ev => { if (ev.target.open) zu.delete(key); else zu.add(key); } },
@@ -201,7 +226,7 @@ function abschnitt(key, titel, inhalt, klasse = '') {
 
 /* Das Raster wird nur neu gebaut, wenn sich die Stufe ändert. Sonst werden nur Auswahl und Beschriftung angepasst –
  * so bleiben die Icons dieselben Elemente, und Übergänge (goldener Rand) können laufen. */
-let rasterStufe = null;
+let rasterStufe;                 // undefined = noch nie gebaut
 function zeichneAuswahl() {
   const ziel = $('#auswahl');
   if (rasterStufe === zustand.stufe && ziel.childElementCount) {
@@ -232,11 +257,8 @@ function zeichneAuswahl() {
 /* ---------- Ausrüstung: kompakte Liste (breit) bzw. Raster 2 × 2 (schmal) ----------
  * Keine verschachtelten Karten: Icon, Name, die Werte als schlanke Tabelle und Modifikatoren als Marken.
  * Die vollständige Karte erscheint beim Zeigen auf das Icon (wie in der Auswahl) oder beim Antippen. */
-const X_SVG = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function ablegen(titel, onclick) {
-  const b = el('button', { type: 'button', class: 'ablegen', 'aria-label': titel + ' ablegen', title: 'ablegen', 'data-fokus': 'ab-' + titel, onclick });
-  b.innerHTML = X_SVG;
-  return b;
+  return el('button', { type: 'button', class: 'ablegen', 'aria-label': titel + ' ablegen', title: 'ablegen', 'data-fokus': 'ab-' + titel, onclick }, zeichen(strich('M3 3l10 10M13 3L3 13')));
 }
 /** Icon, das wie in der Auswahl die ganze Karte zeigt (Maus: Zeigen, Touch/Tastatur: Antippen). */
 function kartenIcon(id, name) {
@@ -251,7 +273,7 @@ function kartenIcon(id, name) {
     },
     onpointerleave: ev => { if (ev.pointerType === 'mouse') versteckeKarte(); },
     onclick: ev => { if (pop.fest && pop.id === id) versteckeKarte(true); else zeigeKarte(id, ev.currentTarget, true); }
-  }, el('img', { src: ICONS + id + '.jpg', alt: '', width: 300, height: 300, draggable: 'false' }));
+  }, icon(id, { draggable: 'false' }));
 }
 const ART_KLASSE = q => 'art art-' + q.toLowerCase();
 /** Schadenstabelle der Waffe: Schadensart | Min | Ø | Max (feste Werte über alle drei Spalten). */
@@ -259,7 +281,8 @@ function werteTabelle(it) {
   const tb = kt.tabelle(it);
   if (!tb.length) return null;
   return el('table', { class: 'mini-werte' },
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr' }, 'Schadensart')),
+    // nur feste Werte: Min/Ø/Max wäre leer
+    kt.alleFest(tb) ? null : el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr' }, 'Schadensart')),
       ['Min', 'Ø', 'Max'].map(k => el('th', { scope: 'col' }, k)))),
     el('tbody', {}, tb.map(z => el('tr', {}, el('th', { scope: 'row' }, el('span', { class: ART_KLASSE(z.quelle) }, z.quelle)),
       z.fest ? el('td', { colspan: 3, class: 'fest' }, `${zahl(z.mittel)} (fest)`)
@@ -297,11 +320,13 @@ function effektZeilen(texte, klasse = () => '') {
   }
   return [marken.length ? el('div', { class: 'marken' }, marken) : null, ...rest];
 }
+/** Beschriftung des Platzes; schmal steht „Zauber“ statt „Zaubergegenstand“. */
+const platzTitel = titel => el('p', { class: 'platz-titel' }, titel === 'Zaubergegenstand' ? [el('span', { class: 'lang' }, titel), el('span', { class: 'kurz' }, 'Zauber')] : titel);
 function platzZeile({ titel, it, id, name, extra, onweg, lp, klasse = '' }) {
   return el('div', { class: 'platz ' + klasse },
     kartenIcon(id, name),
     el('div', { class: 'platz-kopf' },
-      el('div', {}, el('p', { class: 'platz-titel' }, titel === 'Zaubergegenstand' ? [el('span', { class: 'lang' }, titel), el('span', { class: 'kurz' }, 'Zauber')] : titel), el('h3', { class: 'platz-name' }, name)),
+      el('div', {}, platzTitel(titel), el('h3', { class: 'platz-name' }, name)),
       lp ? el('span', { class: 'platz-lp' }, lp) : null),
     ablegen(titel, onweg),
     el('div', { class: 'platz-info' }, it, extra));
@@ -310,11 +335,11 @@ function zeichneAusruestung() {
   const teile = SLOTS.map(s => {
     const it = zustand[s.key] ? rpg.item(zustand[s.key]) : null;
     if (!it && !daten.gegenstaende.some(i => i.slot === s.key && sichtbar(i))) return null;   // Art kommt nicht vor
-    if (!it) return el('div', { class: 'platz leer' }, el('p', { class: 'platz-titel' }, s.titel), el('p', { class: 'leer-text' }, 'nichts gewählt'));
+    if (!it) return el('div', { class: 'platz leer platz-' + s.key }, platzTitel(s.titel), el('p', { class: 'leer-text' }, 'nichts gewählt'));
     let extra = null;
     if ((it.effekte || []).some(e => e.typ === 'nachtraeglich')) {
       const sel = el('select', { 'data-fokus': 'nachhall', onchange: ev => { zustand.nachtraeglichAuf = ev.target.value; aktualisieren(); } },
-        el('option', { value: '' }, 'automatisch (höchster Mittelwert)'),
+        el('option', { value: '' }, 'automatisch (höchster Ø)'),
         daten.quellen.map(q => el('option', { value: q, selected: zustand.nachtraeglichAuf === q }, q)));
       extra = el('label', { class: 'karte-wahl' }, 'Nachhall wirkt auf ', sel);
     }
@@ -386,7 +411,7 @@ function zeichneEinstellungen() {
       type: 'button', 'aria-pressed': String(st.includes(e.nr)), 'data-fokus': 'stufe-' + e.nr,
       title: `Stufe ${e.nr}: ${e.titel}`, 'aria-label': `Stufe ${e.nr}: ${e.titel}`, onclick: () => stufeWaehlen(e.nr)
     }, String(e.nr))));
-  umschalter($('#modus'), [...MODI.map(m => ({ key: m.key, titel: m.titel, klein: `🎲 ${m.wuerfel}` })), { key: 'alle', titel: 'Alle' }], 'modus');
+  umschalter($('#modus'), [...MODI.map(m => ({ key: m.key, titel: m.titel, klein: [wuerfel(), ' ' + m.wuerfel] })), { key: 'alle', titel: 'Alle' }], 'modus');
   umschalter($('#rechenweg'), [{ key: 'bonus', titel: 'Bonus', klein: 'Einheit 1–3' }, { key: 'faktor', titel: 'Faktor', klein: 'ab Einheit 4' }], 'rechenweg');
 }
 
@@ -469,7 +494,7 @@ function zeichneErgebnis() {
     unter.slice(-modi.length).forEach(th => th.classList.add('ziel'));
   }
   fuellen($('#ergebnis'), 
-    rahmen(tabelle),
+    rahmen(tabelle, 'Schaden pro Angriff'),
     el('p', { class: 'erklaerung' }, bonusSpalte
       ? 'Bonus = Grundschaden · Modifikator; neuer Schaden = Grundschaden + Bonus. Modifikatoren auf dieselbe Schadensart werden addiert.'
       : 'neuer Schaden = Grundschaden · (1 + Summe der Modifikatoren). Modifikatoren auf dieselbe Schadensart werden addiert.'),
@@ -487,9 +512,9 @@ function kampfBlock(b, g, modi) {
     const k = rpg.kampf(b, g, { modus: m.treffer });
     const drei = rpg.schadenNachRunden(b, g, 3, m.treffer);
     return el('tr', {},
-      el('th', { scope: 'row' }, `${m.titel} `, el('small', {}, `🎲 ${m.wuerfel}`)),
+      el('th', { scope: 'row' }, `${m.titel} `, el('small', {}, wuerfel(), ' ' + m.wuerfel)),
       el('td', { class: 'num' }, zahl(rpg.treffer(b, g)[m.treffer]) + ' SP'),
-      el('td', { class: 'num' }, zahl(drei) + ' SP', drei + 1e-9 >= g.lp ? el('span', { class: 'ok' }, ' ✔') : null),
+      el('td', { class: 'num' }, zahl(drei) + ' SP', drei + 1e-9 >= g.lp ? haken() : null),
       k.besiegt
         ? el('td', { class: 'num stark' }, `${k.angriffe} ${k.angriffe === 1 ? 'Angriff' : 'Angriffe'}` + (apr > 1 ? ` (${k.runden} ${k.runden === 1 ? 'Runde' : 'Runden'})` : ''))
         : el('td', { class: 'num nicht' }, 'nicht zu besiegen'));
@@ -498,7 +523,7 @@ function kampfBlock(b, g, modi) {
     rahmen(el('table', { class: 'werte' },
       el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Wurf'), el('th', { scope: 'col' }, waffe.aufbau ? '1. Angriff' : 'pro Angriff'),
         el('th', { scope: 'col' }, 'nach 3 Runden'), el('th', { scope: 'col' }, 'bis zum Sieg'))),
-      el('tbody', {}, zeilen))),
+      el('tbody', {}, zeilen)), `Kampf gegen ${g.name}`),
     el('p', { class: 'erklaerung' }, `Jeder Angriff mit demselben Wurf. ${apr > 1 ? `${waffe.name}: ${apr} Angriffe pro Runde. ` : ''}${waffe.aufbau ? aufbauText(waffe.aufbau) : ''}`));
 }
 
@@ -511,19 +536,12 @@ function achse(max, teile = 5) {
   return { oben, ticks: Array.from({ length: Math.round(oben / schritt) + 1 }, (_, i) => i * schritt) };
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
-const svg = (tag, attrs = {}, ...kinder) => {
-  const e = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v);
-  kinder.flat().forEach(k => k !== null && k !== undefined && e.append(k));
-  return e;
-};
-
 /** Säulendiagramm über die Angriffe. werte = Zahlen je Angriff; opt.linie = waagerechte Linie { wert, text, klasse };
  *  opt.markiere = Index der hervorgehobenen Säule (Sieg). */
 function diagramm(zeilen, werte, opt = {}) {
   const schmal = innerWidth < 600;                       // auf dem Handy schmaleres Koordinatensystem = größere Schrift
-  const B = schmal ? 380 : 640, H = schmal ? 230 : 250, L = 46, R = 10, O = 16, U = 38;
+  const L = 46, R = 10, O = opt.linie ? 34 : 16, U = 38;         // über dem Feld: Beschriftung der Linie, damit sie keine Säule verdeckt
+  const B = schmal ? 380 : 640, H = (schmal ? 176 : 196) + O + U;
   const w = B - L - R, h = H - O - U, n = zeilen.length;
   const a = achse(Math.max(...werte, opt.linie ? opt.linie.wert : 0) * 1.05);
   const y = v => O + h - v / a.oben * h;
@@ -541,7 +559,7 @@ function diagramm(zeilen, werte, opt = {}) {
   teile.push(svg('text', { x: L + w / 2, y: H - 3, 'text-anchor': 'middle', class: 'achse titel' }, 'Angriff'));
   if (opt.linie) {
     teile.push(svg('line', { x1: L, x2: L + w, y1: y(opt.linie.wert), y2: y(opt.linie.wert), class: opt.linie.klasse }));
-    teile.push(svg('text', { x: L + 6, y: y(opt.linie.wert) - 5, class: 'achse linien-text' }, opt.linie.text));
+    teile.push(svg('line', { x1: L, x2: L + 22, y1: 11, y2: 11, class: opt.linie.klasse }), svg('text', { x: L + 29, y: 15, class: 'achse linien-text' }, opt.linie.text));
   }
   return svg('svg', { viewBox: `0 0 ${B} ${H}`, class: 'diagramm', role: 'img', 'aria-label': opt.beschreibung }, teile);
 }
@@ -579,7 +597,7 @@ function zeichneVerlauf() {
       el('td', { class: 'num schaden' }, zahl(z.schaden)),
       el('td', { class: 'num' }, i === 0 ? '–' : '+' + zahl(z.schaden - zeilen[i - 1].schaden)),
       el('td', { class: 'num' }, zahl(z.summe)),
-      g ? el('td', { class: 'num' }, z.restLP === 0 ? '0 ✔' : zahl(z.restLP)) : null))));
+      g ? el('td', { class: 'num' }, z.restLP === 0 ? ['0', haken()] : zahl(z.restLP)) : null))));
 
   fuellen($('#verlauf'), 
     el('p', {}, el('strong', {}, waffe.name), ': ', aufbauText(waffe.aufbau), apr > 1 ? ` ${apr} Angriffe pro Runde.` : '',
@@ -597,9 +615,9 @@ function zeichneVerlauf() {
       markiere: sieg ? sieg.angriff - 1 : null, klasse: 'summe',
       beschreibung: `Gesamtschaden nach ${n} Angriffen: ${zahl(zeilen[n - 1].summe)} SP, Gegner hat ${zahl(g.lp)} LP` }) : null,
     sieg ? el('p', { class: 'stark' }, `${g.name} ist nach ${sieg.angriff} Angriffen besiegt${apr > 1 ? ` (Runde ${sieg.runde})` : ''}.`) : null,
-    rahmen(tabelle),
+    rahmen(tabelle, 'Verlauf über mehrere Angriffe'),
     el('p', { class: 'erklaerung' }, waffe.aufbau.art === 'zins'
-      ? `Schaden des n-ten Angriffs = Schaden des 1. Angriffs · ${zahl(1 + waffe.aufbau.prozent / 100)}^(n − 1). Der Zähler beginnt in jedem Kampf neu.`
+      ? [`Schaden des n-ten Angriffs = Schaden des 1. Angriffs · ${zahl(1 + waffe.aufbau.prozent / 100)}`, el('sup', {}, 'n\u00a0−\u00a01'), '. Der Zähler beginnt in jedem Kampf neu.']
       : 'Der Zuwachs ist bei jedem Angriff gleich groß (linear). Der Zähler beginnt in jedem Kampf neu.'));
 }
 
@@ -618,7 +636,12 @@ function zeichneLeiste() {
     const vorsatz = modi.length === 1 ? '' : 'Mittel: ';
     teile.push(el('span', {}, k.besiegt ? `${vorsatz}${k.angriffe} ${k.angriffe === 1 ? 'Angriff' : 'Angriffe'} bis zum Sieg` : 'nicht zu besiegen'));
   }
-  teile.push(el('a', { href: '#ergebnis-titel', onclick: ev => { ev.preventDefault(); $('#ergebnis-titel').scrollIntoView({ behavior: 'smooth' }); } }, 'Tabelle ↓'));
+  teile.push(el('a', { href: '#ergebnis-titel', onclick: ev => {
+    ev.preventDefault();
+    const h = $('#ergebnis-titel');
+    h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    h.focus({ preventScroll: true });
+  } }, 'Tabelle ', zeichen(strich('M8 2.5v10.5M3.6 8.8L8 13l4.4-4.2'), 'pfeil')));
   fuellen(leiste, ...teile);
   leiste.classList.add('offen');            // gleitet beim ersten Mal von unten herein
   pruefeLeiste();
@@ -630,6 +653,7 @@ function pruefeLeiste() {
   const r = fuss?.getBoundingClientRect();
   const sichtbar = !!r && r.top < innerHeight && r.bottom > 0;
   leiste.classList.toggle('weg', sichtbar);
+  leiste.classList.toggle('darunter', !!r && r.bottom <= 0);      // Tabelle liegt weiter oben: Pfeil zeigt nach oben
   leiste.setAttribute('aria-hidden', String(!leiste.classList.contains('offen') || sichtbar));
 }
 let leisteRahmen = 0;
@@ -637,11 +661,16 @@ const leisteBeimScrollen = () => { cancelAnimationFrame(leisteRahmen); leisteRah
 
 /* ---------- Tabellen: Hinweis, dass es nach rechts weitergeht ---------- */
 /** Scrollbereich in einer Hülle; die Hülle trägt den Verlauf am rechten Rand (.mehr-rechts). */
-function rahmen(tabelle) {
-  return el('div', { class: 'tabelle-huelle' }, el('div', { class: 'tabelle-rahmen' }, tabelle));
+function rahmen(tabelle, titel) {
+  return el('div', { class: 'tabelle-huelle' }, el('div', { class: 'tabelle-rahmen', 'data-titel': titel, 'data-fokus': 't-' + titel }, tabelle));
 }
 function pruefeScroll(r) {
   r.parentElement?.classList.toggle('mehr-rechts', r.scrollLeft + r.clientWidth < r.scrollWidth - 2);
+  r.classList.toggle('gescrollt', r.scrollLeft > 0);
+  // Nur wenn es etwas zu wischen gibt: mit der Tastatur erreichbar (Pfeiltasten) und benannt
+  const breiter = r.scrollWidth > r.clientWidth + 2;
+  for (const [k, v] of [['tabindex', '0'], ['role', 'region'], ['aria-label', r.dataset.titel + ', seitlich scrollbar']])
+    if (breiter) r.setAttribute(k, v); else r.removeAttribute(k);
 }
 /** Nach dem Neuzeichnen: Zustand sofort setzen (ohne Übergang), animiert wird nur beim Scrollen. */
 function pruefeAlleTabellen() {
@@ -660,8 +689,11 @@ function aktualisieren() {
   zeichneErgebnis();
   zeichneVerlauf();
   zeichneLeiste();
-  if (fokus) document.querySelector(`[data-fokus="${fokus}"]`)?.focus({ preventScroll: true });
   pruefeAlleTabellen();
+  if (fokus) {                  // Knopf ist weg (abgelegt): Fokus auf die Überschrift statt an den Seitenanfang
+    const ziel = document.querySelector(`[data-fokus="${CSS.escape(fokus)}"]`);
+    (ziel && !ziel.hidden ? ziel : $('#ausruestung-titel')).focus({ preventScroll: true });
+  }
   if (pop.id) {                 // offene Karte an das neu gezeichnete Icon hängen
     const anker = document.querySelector(`.kachel[data-id="${pop.id}"]`);
     if (anker) zeigeKarte(pop.id, anker, pop.fest, true); else versteckeKarte(true);
@@ -710,7 +742,9 @@ async function start() {
     rpg = erzeuge(daten);
   } catch (err) {
     document.querySelector('main').replaceChildren(el('p', { class: 'hinweis fehler' },
-      'Die Daten konnten nicht geladen werden. Die Seite muss über einen Webserver geöffnet werden (nicht per Doppelklick). ', String(err.message || err)));
+      'Die Gegenstände konnten nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu. ',
+      el('button', { type: 'button', class: 'klein', onclick: () => location.reload() }, 'Neu laden')));
+    console.error(err);          // lokal: Die Seite braucht einen Webserver (nicht per Doppelklick öffnen)
     return;
   }
   einheiten = await ladeEinheiten();
@@ -722,9 +756,19 @@ async function start() {
   });
   document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.kachel, .mini-icon, #karte-pop')) versteckeKarte(true); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') versteckeKarte(true); });
-  addEventListener('scroll', () => { versteckeKarte(true); leisteBeimScrollen(); }, { passive: true });
+  addEventListener('scroll', () => {
+    // Mit der Tastatur scrollt die Seite beim Weiterspringen mit: Karte am Icon halten statt schließen
+    const r = pop.offen && pop.anker?.matches(':focus-visible') ? pop.anker.getBoundingClientRect() : null;
+    if (r && r.bottom > 0 && r.top < innerHeight) zeigeKarte(pop.id, pop.anker, pop.fest, true); else versteckeKarte(true);
+    leisteBeimScrollen();
+  }, { passive: true });
   addEventListener('resize', () => { versteckeKarte(true); pruefeAlleTabellen(); leisteBeimScrollen(); });
   document.addEventListener('scroll', ev => { if (ev.target.classList?.contains('tabelle-rahmen')) pruefeScroll(ev.target); }, { capture: true, passive: true });
+  // Neuer Link im schon offenen Tab (geteilte Ausrüstung): Zustand ganz aus der Adresse übernehmen
+  addEventListener('hashchange', () => {
+    if (!location.hash.includes('=')) return;
+    Object.assign(zustand, STANDARD); ausAdresse(); versteckeKarte(true); aktualisieren();
+  });
   matchMedia('(max-width: 599px)').addEventListener('change', zeichneVerlauf);   // Handy gedreht: Diagramm neu zeichnen
   ausAdresse();
   aktualisieren();
